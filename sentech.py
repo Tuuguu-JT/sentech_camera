@@ -15,7 +15,7 @@ so a camera problem cannot crash the main program:
         print(cam.error)          # also logged as a warning
 
 The camera opens on first use. If it is lost, the next call reopens it and restores all settings.
-Needs numpy and stapipy (stapipy comes with SentechSDK).
+Needs numpy, stapipy (see wheels/) and SentechSDK.
 """
 import logging
 import threading

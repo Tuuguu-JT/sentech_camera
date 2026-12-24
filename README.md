@@ -7,11 +7,41 @@ Built on `stapipy` (SentechSDK), based on the camera code in `msislab/kjj`.
 
 1. Install SentechSDK on the PC. Check that its viewer, StViewer, shows the camera, then close StViewer:
    only one program can control a camera at a time.
-2. Install the `stapipy` wheel that comes with the SDK. It must match your Python version
-   (`cp310` = Python 3.10, `cp312` = Python 3.12). It is not on PyPI.
+2. Install `stapipy` from this repo, see [Install stapipy](#install-stapipy).
 3. `pip install -r requirements.txt`
 4. Set `SERIAL` and the starting settings at the top of `sentech.py`.
 5. `python test_sentech.py` saves `dark.png` and `bright.png`.
+
+## Install stapipy
+
+`stapipy` is not on PyPI, so the wheels are in [`wheels/`](wheels). Run **one** command from this folder.
+pip picks the file for your Windows/Linux and Python version by itself.
+
+SentechSDK 1.2:
+
+```
+pip install --no-index --find-links wheels/sdk1.2 stapipy
+```
+
+SentechSDK 2.0:
+
+```
+pip install --no-index --find-links wheels/sdk2.0 stapipy
+```
+
+| Python | Windows, SDK 1.2 | Linux, SDK 1.2 | Linux, SDK 2.0 |
+|---|---|---|---|
+| 3.10 | yes | yes | - |
+| 3.11 | yes | yes | yes |
+| 3.12 | yes | yes | yes |
+| 3.13 | - | - | yes |
+
+All are 64-bit (x86_64). The wheel is only the Python part: SentechSDK itself must be installed too,
+in the matching version. A wrong match installs fine but fails at `import stapipy`.
+
+"No matching distribution found" means there is no wheel for your Python version: use one from the table.
+
+The wheels belong to OMRON SENTECH and are under the SentechSDK license. Keep this repo private.
 
 ## Use
 
@@ -75,4 +105,5 @@ stream with `set("GevSCPD", ticks)` (delay between packets).
 
 ## Status
 
-Tested against a simulated SDK only. Not yet run on a real camera.
+Exposure, gain, software trigger and `grab()` were run on a real STC-MCS122BPOE on Windows.
+Free run, input triggers, `roi()`, reconnect and several cameras are tested against a simulated SDK only.
