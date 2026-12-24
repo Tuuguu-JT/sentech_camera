@@ -63,6 +63,7 @@ class Camera:
         self._converter = None
         self._running = False
         self._retry_at = 0.0
+        self._open_error = ""
         self._lock = threading.RLock()
         self._settings = {}             # everything to restore after a reopen
         self._settings.update(self._exposure_nodes(EXPOSURE_US))
@@ -125,7 +126,8 @@ class Camera:
     def _trigger_nodes(source):
         if source == "Off":
             return {"TriggerMode": "Off"}
-        return {"TriggerSelector": "FrameStart", "TriggerSource": source, "TriggerMode": "On"}
+        # Mode first: the camera locks TriggerSource while TriggerMode is Off.
+        return {"TriggerSelector": "FrameStart", "TriggerMode": "On", "TriggerSource": source}
 
     @staticmethod
     def _roi_nodes(x, y, width, height):
@@ -154,7 +156,12 @@ class Camera:
 
     def _apply(self, nodes):
         def work():
-            self._write_all(nodes)
+            try:
+                self._write_all(nodes)
+            except Exception:               # put back what a half-done change touched
+                if not self._is_lost():
+                    self._write_all({n: self._settings[n] for n in nodes if n in self._settings})
+                raise
             self._settings.update(nodes)    # only settings that worked are restored later
             return True
         return self._safely(work) is True
@@ -166,7 +173,7 @@ class Camera:
         if st is None:
             raise CameraError("stapipy is not installed (%s)" % _import_error)
         if time.monotonic() < self._retry_at:
-            raise CameraError("not connected, next try in %.0f s" % (self._retry_at - time.monotonic() + 0.5))
+            raise CameraError("not connected (%s)" % self._open_error)
         try:
             self._device = self._find()
             self._write_all(self._settings)
@@ -174,8 +181,9 @@ class Camera:
             self._converter = st.create_converter(st.EStConverterType.PixelFormat)
             self._converter.destination_pixel_format = st.EStPixelFormatNamingConvention.BGR8
             self._start()
-        except Exception:
+        except Exception as e:
             self._close()
+            self._open_error = str(e)
             self._retry_at = time.monotonic() + REOPEN_S
             raise
 
